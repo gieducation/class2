@@ -2,8 +2,10 @@ import {ArrowLeft, BookOpen, Clock, PencilLine, SlidersHorizontal, X} from 'luci
 import React, {useEffect, useState} from 'react';
 import {BooksSuriGuide} from '../components/BooksSuriGuide';
 import {SpeakButton} from '../components/SpeakButton';
+import {SuriCheerSticker} from '../components/SuriCheerSticker';
 import {BrandCompactFooter} from '../components/brand/SignatureFooter';
 import {getTextbookLesson, getTextbookStepCount} from '../data/textbookIndex';
+import {cleanDisplayTitle} from '../lib/displayTitle';
 import {getLessonCoverUrl} from '../lib/lessonCovers';
 import {SUBJECT_COVERS} from '../lib/subjectCovers';
 import type {SelfCheckLevel, SemesterId, SubjectId, UnitLesson} from '../types/curriculum';
@@ -29,39 +31,40 @@ const META: Record<
     subtitle: string;
     speakIntro: string;
     speakLang: 'te-IN' | 'en-IN';
+    cheerTip: string;
     emoji: string;
-    accent: string;
     cardStrip: string;
     posterCount: number;
     quickBtn: string;
     sem1Short: string;
     sem2Short: string;
-    sem1Tab: string;
-    sem2TabPrefix: string;
     comingSoonTitle: string;
     comingSoonBody: string;
     backToSem2Label: string;
     frontMatterItems: {id: string; emoji: string; label: string}[];
+    tbBtnLabel: string;
+    wbBtnLabel: string;
   }
 > = {
   telugu: {
     title: 'తెలుగు లోగిలి – 2',
     shortTitle: 'తెలుగు',
     subtitle: 'పాఠాలు 9–18 · TB & WB సమీకృతం',
-    speakIntro: 'తెలుగు లోగిలి రెండవ తరగతి. పాఠాలు తొమ్మిది నుండి పద్దెనిమిది వరకు పాఠ్యపుస్తకం మరియు వర్క్‌బుక్ ఇక్కడ ఉన్నాయి.',
+    speakIntro:
+      'తెలుగు లోగిలి రెండవ తరగతి. పాఠాలు తొమ్మిది నుండి పద్దెనిమిది వరకు పాఠ్యపుస్తకం మరియు వర్క్‌బుక్ ఇక్కడ ఉన్నాయి.',
     speakLang: 'te-IN',
+    cheerTip: 'నీలం “చదవండి” బటన్‌తో పాఠం వినండి, ఆకుపచ్చ “ఆడండి ⭐” తో ఆటలు ఆడండి!',
     emoji: '📖',
-    accent: 'from-[#1b7a45] to-[#269658]',
     cardStrip: 'from-[#fff4e4] to-[#ffe6c4]',
     posterCount: 2,
     quickBtn: 'border-[#d4e8db] text-[#17302b] hover:bg-[#e6f4ea]',
     sem1Short: 'సెం 1',
     sem2Short: 'సెం 2',
-    sem1Tab: 'సెమిస్టర్ – 1 (త్వరలో)',
-    sem2TabPrefix: 'సెమిస్టర్ – 2',
     comingSoonTitle: 'సెమిస్టర్ – 1 పాఠాలు త్వరలో వస్తున్నాయి!',
     comingSoonBody: 'ప్రస్తుతం సెమిస్టర్ – 2 పాఠ్యపుస్తకం మరియు వర్క్‌బుక్ పూర్తిగా అందుబాటులో ఉన్నాయి.',
     backToSem2Label: 'సెమిస్టర్ – 2 పాఠాలు తెరవండి →',
+    tbBtnLabel: 'చదవండి',
+    wbBtnLabel: 'ఆడండి ⭐',
     frontMatterItems: [
       {id: 'cover', emoji: '📘', label: 'ముఖచిత్రం'},
       {id: 'index', emoji: '🗂️', label: 'విషయసూచిక'},
@@ -76,21 +79,23 @@ const META: Record<
   english: {
     title: 'English – Blossoms – 2',
     shortTitle: 'English',
-    subtitle: 'Units 3–6 · Pages 65–148',
-    speakIntro: 'English Blossoms Class 2. Units 3 to 6 with interactive textbook reading and workbook games.',
+    subtitle: 'Units 3–6 · Stories, Rhymes & Workbook',
+    speakIntro:
+      'English Blossoms Class 2. Units 3 to 6 with interactive textbook reading and workbook games.',
     speakLang: 'en-IN',
+    cheerTip: 'Tap blue “Read” to listen to stories, and green “Play ⭐” for fun games!',
     emoji: '🔤',
-    accent: 'from-[#2466a8] to-[#3480cb]',
     cardStrip: 'from-[#edf4ff] to-[#dbe9fc]',
     posterCount: 3,
     quickBtn: 'border-[#b9d7f5] text-[#1d5a99] hover:bg-[#e7f2fc]',
     sem1Short: 'Sem 1',
     sem2Short: 'Sem 2',
-    sem1Tab: 'Semester – 1 (Coming Soon)',
-    sem2TabPrefix: 'Semester – 2',
     comingSoonTitle: 'Semester – 1 lessons are coming soon!',
-    comingSoonBody: 'Semester – 2 Textbook and Workbook lessons are ready to read and practice right now.',
+    comingSoonBody:
+      'Semester – 2 Textbook and Workbook lessons are ready to read and practice right now.',
     backToSem2Label: 'Open Semester – 2 Lessons →',
+    tbBtnLabel: 'Read',
+    wbBtnLabel: 'Play ⭐',
     frontMatterItems: [
       {id: 'en-index', emoji: '📑', label: 'Contents'},
       {id: 'en-nipun', emoji: '🎯', label: 'NIPUN & NEP'},
@@ -100,21 +105,22 @@ const META: Record<
   maths: {
     title: 'Maths Magic – 2 (గణితంతో గమ్మత్తు)',
     shortTitle: 'గణితం',
-    subtitle: 'Units 4–9 · తెలుగు & English కలిపి · pp. 149–326',
-    speakIntro: 'Maths Magic Class 2. గణితంతో గమ్మత్తు. Units 4 to 9 with both Telugu and English together.',
+    subtitle: 'Units 4–9 · తెలుగు & English కలిపి',
+    speakIntro:
+      'Maths Magic Class 2. గణితంతో గమ్మత్తు. Units 4 to 9 with both Telugu and English together.',
     speakLang: 'te-IN',
+    cheerTip: 'తెలుగు & English రెండూ కలిపి ఉన్నాయి! “చదవండి” నొక్కి నేర్చుకుని “ఆడండి ⭐” తో సాధన చేయండి!',
     emoji: '🔢',
-    accent: 'from-[#d43f73] to-[#e45c8a]',
     cardStrip: 'from-[#fff0f6] to-[#fce1ec]',
     posterCount: 5,
     quickBtn: 'border-[#f2c6d5] text-[#b42c5c] hover:bg-[#fdebf1]',
     sem1Short: 'సెం 1',
     sem2Short: 'సెం 2',
-    sem1Tab: 'సెమిస్టర్ – 1 (త్వరలో)',
-    sem2TabPrefix: 'సెమిస్టర్ – 2',
     comingSoonTitle: 'సెమిస్టర్ – 1 పాఠాలు త్వరలో వస్తున్నాయి!',
     comingSoonBody: 'ప్రస్తుతం సెమిస్టర్ – 2 పాఠ్యపుస్తకం మరియు వర్క్‌బుక్ పూర్తిగా అందుబాటులో ఉన్నాయి.',
     backToSem2Label: 'సెమిస్టర్ – 2 పాఠాలు తెరవండి →',
+    tbBtnLabel: 'చదవండి',
+    wbBtnLabel: 'ఆడండి ⭐',
     frontMatterItems: [
       {id: 'ma-index', emoji: '📑', label: 'Contents'},
       {id: 'ma-nipun', emoji: '🎯', label: 'NIPUN & NEP'},
@@ -163,7 +169,6 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
   const sem2Lessons = lessons.filter((l) => (l.semester ?? 'sem2') === 'sem2');
   const visibleLessons = semester === 'sem1' ? sem1Lessons : sem2Lessons;
 
-  // Separate TB & WB progress totals for the active semester
   const tbTotalSteps = visibleLessons.reduce((acc, l) => acc + getTextbookStepCount(l.id), 0);
   const tbDoneSteps = visibleLessons.reduce((acc, l) => {
     const tb = getTextbookLesson(l.id);
@@ -182,13 +187,6 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
     0,
   );
   const wbPct = wbTotalSteps > 0 ? Math.round((wbDoneSteps / wbTotalSteps) * 100) : 0;
-
-  const sem1TabLabel =
-    sem1Lessons.length > 0 ? `సెమిస్టర్ – 1 (${sem1Lessons.length})` : m.sem1Tab;
-  const sem2TabLabel =
-    sem2Lessons.length > 0
-      ? `${m.sem2TabPrefix} (${sem2Lessons.length})`
-      : `${m.sem2TabPrefix} (ప్రస్తుతం)`;
 
   return (
     <div className="min-h-screen bg-[#f4f9f5] text-[#17302b] flex flex-col">
@@ -237,7 +235,7 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
       {/* Main Content */}
       <main className="mx-auto w-full max-w-[820px] flex-1 px-3 pt-4 pb-28 space-y-4">
         {/* Illustrated Subject Hero Banner */}
-        <section className="overflow-hidden rounded-[26px] border-2 border-[#cbe4d4] bg-white shadow-[0_4px_16px_rgba(27,122,69,0.09)]">
+        <section className="overflow-hidden rounded-[28px] border-2 border-[#cbe4d4] bg-white shadow-[0_5px_0_#d5e6dc]">
           <div className={`relative h-40 sm:h-48 w-full bg-gradient-to-b ${m.cardStrip}`}>
             <img
               src={SUBJECT_COVERS[subject]}
@@ -246,12 +244,7 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#123321]/85 via-[#123321]/30 to-transparent" />
             <div className="absolute right-3 top-3">
-              <SpeakButton
-                text={m.speakIntro}
-                lang={m.speakLang}
-                size="sm"
-                showSpeed
-              />
+              <SpeakButton text={m.speakIntro} lang={m.speakLang} size="sm" showSpeed />
             </div>
             <div className="absolute bottom-0 inset-x-0 p-4 text-white">
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
@@ -271,82 +264,109 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
             </div>
           </div>
 
-          {/* Separate TB & WB Progress Bars */}
-          <div className="grid grid-cols-1 gap-2.5 bg-[#f8fcfa] p-3.5 sm:grid-cols-2 border-t border-[#e3efe7]">
-            <div>
-              <div className="mb-1 flex items-center justify-between text-[11px] font-extrabold text-[#1f5c99]">
-                <span className="inline-flex items-center gap-1">
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Text Book</span>
-                </span>
-                <span className="tabular-nums">
-                  {tbDoneSteps}/{tbTotalSteps} ({tbPct}%)
-                </span>
+          {/* Separate TB & WB Progress Bars + Suri Cheer Sticker */}
+          <div className="space-y-3 bg-[#f8fcfa] p-3.5 border-t border-[#e3efe7]">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px] font-extrabold text-[#1f5c99]">
+                  <span className="inline-flex items-center gap-1">
+                    <BookOpen className="h-3.5 w-3.5" />
+                    <span>Text Book</span>
+                  </span>
+                  <span className="tabular-nums">
+                    {tbDoneSteps}/{tbTotalSteps} ({tbPct}%)
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#dceaf7]">
+                  <div
+                    className="h-full rounded-full bg-[#2466a8] transition-all duration-300"
+                    style={{width: `${tbPct}%`}}
+                  />
+                </div>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#dceaf7]">
-                <div
-                  className="h-full rounded-full bg-[#2466a8] transition-all duration-300"
-                  style={{width: `${tbPct}%`}}
-                />
+
+              <div>
+                <div className="mb-1 flex items-center justify-between text-[11px] font-extrabold text-[#1b7a45]">
+                  <span className="inline-flex items-center gap-1">
+                    <PencilLine className="h-3.5 w-3.5" />
+                    <span>Work Book</span>
+                  </span>
+                  <span className="tabular-nums">
+                    {wbDoneSteps}/{wbTotalSteps} ({wbPct}%)
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#d8eedf]">
+                  <div
+                    className="h-full rounded-full bg-[#1b7a45] transition-all duration-300"
+                    style={{width: `${wbPct}%`}}
+                  />
+                </div>
               </div>
             </div>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between text-[11px] font-extrabold text-[#1b7a45]">
-                <span className="inline-flex items-center gap-1">
-                  <PencilLine className="h-3.5 w-3.5" />
-                  <span>Work Book</span>
-                </span>
-                <span className="tabular-nums">
-                  {wbDoneSteps}/{wbTotalSteps} ({wbPct}%)
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#d8eedf]">
-                <div
-                  className="h-full rounded-full bg-[#1b7a45] transition-all duration-300"
-                  style={{width: `${wbPct}%`}}
-                />
-              </div>
-            </div>
+            <SuriCheerSticker message={m.cheerTip} tone="cheer" compact />
           </div>
         </section>
 
-        {/* 2-Column Semester Switcher: సెమిస్టర్ – 1 (left) | సెమిస్టర్ – 2 (right) */}
+        {/* ALWAYS-VISIBLE Chunky 3D 2-Column Semester Switcher */}
         <div
           role="tablist"
-          aria-label={subject === 'english' ? 'Semester selection' : 'సెమిస్టర్ ఎంపిక'}
-          className="grid grid-cols-2 gap-1.5 rounded-2xl border border-[#d6e4dc] bg-white p-1.5 shadow-sm"
+          aria-label="సెమిస్టర్ ఎంపిక"
+          className="grid grid-cols-2 gap-1.5 rounded-[22px] border-2 border-[#cde3d5] bg-[#eef8f1] p-1.5 shadow-[0_3px_0_#d4e6da]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={semester === 'sem1'}
             onClick={() => setSemester('sem1')}
-            className={`flex items-center justify-center rounded-xl py-2.5 px-2.5 text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
+            className={`flex min-h-[48px] items-center justify-between gap-1.5 rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-extrabold transition cursor-pointer ${
               semester === 'sem1'
-                ? 'bg-[#0d734c] text-white shadow-sm'
-                : 'bg-transparent text-[#244134] hover:bg-[#f2f8f4]'
+                ? 'bg-[#2466a8] text-white shadow-[0_3px_0_#164473]'
+                : 'bg-white text-[#2c4f6e] border border-[#cfe0f0] hover:bg-[#edf5ff]'
             }`}
           >
-            <span>{sem1TabLabel}</span>
+            <span className="truncate">
+              {semester === 'sem1' ? '✅ ' : ''}సెమిస్టర్ – 1
+            </span>
+            <span
+              className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                semester === 'sem1'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[#edf5ff] text-[#2466a8]'
+              }`}
+            >
+              {sem1Lessons.length > 0 ? `${sem1Lessons.length} పాఠాలు` : 'త్వరలో'}
+            </span>
           </button>
+
           <button
             type="button"
             role="tab"
             aria-selected={semester === 'sem2'}
             onClick={() => setSemester('sem2')}
-            className={`flex items-center justify-center rounded-xl py-2.5 px-2.5 text-xs sm:text-sm font-extrabold transition cursor-pointer whitespace-nowrap ${
+            className={`flex min-h-[48px] items-center justify-between gap-1.5 rounded-2xl px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-extrabold transition cursor-pointer ${
               semester === 'sem2'
-                ? 'bg-[#0d734c] text-white shadow-sm'
-                : 'bg-transparent text-[#244134] hover:bg-[#f2f8f4]'
+                ? 'bg-[#1b7a45] text-white shadow-[0_3px_0_#11522e]'
+                : 'bg-white text-[#145a32] border border-[#c5e2d0] hover:bg-[#eef8f1]'
             }`}
           >
-            <span>{sem2TabLabel}</span>
+            <span className="truncate">
+              {semester === 'sem2' ? '✅ ' : ''}సెమిస్టర్ – 2
+            </span>
+            <span
+              className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                semester === 'sem2'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-[#eef8f1] text-[#1b7a45]'
+              }`}
+            >
+              {sem2Lessons.length > 0 ? `${sem2Lessons.length} పాఠాలు` : 'త్వరలో'}
+            </span>
           </button>
         </div>
 
         {visibleLessons.length === 0 ? (
-          <section className="rounded-[24px] border-2 border-[#cbe4d4] bg-white p-6 text-center shadow-[0_3px_12px_rgba(27,122,69,0.08)] space-y-3">
+          <section className="rounded-[28px] border-2 border-[#cbe4d4] bg-white p-6 text-center shadow-[0_4px_0_#d4e6da] space-y-3">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6f4ea] text-[#0d734c]">
               <Clock className="h-7 w-7" />
             </div>
@@ -358,7 +378,7 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSemester('sem2')}
-                className="mt-1 inline-flex items-center justify-center rounded-xl bg-[#0d734c] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-[#0a5d3d] transition cursor-pointer"
+                className="mt-1 inline-flex min-h-[46px] items-center justify-center rounded-2xl bg-[#1b7a45] px-5 py-2.5 text-sm font-extrabold text-white shadow-[0_3px_0_#11522e] hover:bg-[#156337] active:translate-y-0.5 transition cursor-pointer"
               >
                 {m.backToSem2Label}
               </button>
@@ -384,11 +404,11 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
               return (
                 <article
                   key={lesson.id}
-                  className="overflow-hidden rounded-[24px] border-2 border-[#cbe4d4] bg-white flex flex-col shadow-[0_4px_14px_rgba(27,122,69,0.08)]"
+                  className="overflow-hidden rounded-[28px] border-2 border-[#cbe4d4] bg-white flex flex-col shadow-[0_5px_0_#d5e6dc]"
                 >
                   {/* Real AP SCERT Textbook Cover Preview */}
                   <div
-                    className={`relative h-44 w-full bg-gradient-to-b ${m.cardStrip} p-2 flex items-center justify-center border-b border-[#edf3ef]`}
+                    className={`relative h-48 w-full bg-gradient-to-b ${m.cardStrip} p-2 flex items-center justify-center border-b border-[#edf3ef]`}
                   >
                     <img
                       src={coverUrl}
@@ -398,17 +418,17 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
                       className="h-full w-full rounded-2xl bg-white object-contain p-1 shadow-xs"
                     />
 
-                    {/* Top-left chapter number badge */}
-                    <span className="absolute left-3 top-3 inline-flex h-7 min-w-[28px] items-center justify-center rounded-full bg-[#17302b] px-2 text-xs font-extrabold text-white shadow-sm tabular-nums">
+                    {/* Circular numbered chapter badge */}
+                    <span className="absolute left-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#17302b] text-xs font-extrabold text-white shadow-sm tabular-nums">
                       {idx + 1}
                     </span>
 
-                    {/* Top-right month pill */}
+                    {/* Month pill */}
                     <span className="absolute right-3 top-3 rounded-full border border-[#d6e8dc] bg-white/95 px-2.5 py-0.5 text-[11px] font-extrabold text-[#2b4d3e] shadow-xs">
                       {lesson.month}
                     </span>
 
-                    {/* Bottom-right optional self-check level badge */}
+                    {/* Optional self-check level badge */}
                     {level && (
                       <span
                         title={level}
@@ -419,51 +439,51 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
                     )}
                   </div>
 
-                  {/* Lesson Info & Tactile TB / WB Buttons */}
+                  {/* Lesson Info & Two Chunky 3D Buttons */}
                   <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
                     <div>
                       <p className="text-[11px] font-extrabold text-[#1b7a45]">
                         {lesson.number} · {lesson.focusBadge}
                       </p>
                       <h3 className="mt-1 text-base sm:text-lg font-extrabold leading-snug text-[#17302b]">
-                        {lesson.title}
+                        {cleanDisplayTitle(lesson.title)}
                       </h3>
                       <p className="mt-0.5 text-xs font-medium text-[#4f6a5c] line-clamp-2">
-                        {lesson.subtitle}
+                        {cleanDisplayTitle(lesson.subtitle)}
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="grid grid-cols-2 gap-2.5 pt-1">
                       <button
                         type="button"
                         onClick={() => onSelectLesson(lesson, tbLesson ? 'tb' : 'wb')}
                         disabled={!tbLesson}
-                        className={`flex min-h-[48px] flex-col items-center justify-center rounded-2xl px-2 py-2 text-white transition cursor-pointer ${
+                        className={`flex min-h-[52px] flex-col items-center justify-center rounded-2xl px-2 py-2 text-white transition cursor-pointer ${
                           tbLesson
-                            ? 'bg-[#2466a8] shadow-[0_3px_0_#174574] hover:bg-[#1e5892] active:translate-y-0.5 active:shadow-none'
+                            ? 'bg-[#2466a8] shadow-[0_4px_0_#164473] hover:bg-[#1e5892] active:translate-y-0.5 active:shadow-none'
                             : 'bg-[#94b1cf] cursor-not-allowed opacity-70'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold leading-none">
-                          <BookOpen className="h-3.5 w-3.5 shrink-0" />
-                          <span>Text Book</span>
+                        <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold leading-none">
+                          <BookOpen className="h-4 w-4 shrink-0" />
+                          <span>{m.tbBtnLabel}</span>
                         </span>
                         <span className="mt-1 text-[10px] font-bold text-white/90 tabular-nums">
-                          {tbLesson ? `${tbDone}/${tbTotal}` : 'త్వరలో'}
+                          Text Book · {tbLesson ? `${tbDone}/${tbTotal}` : 'త్వరలో'}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => onSelectLesson(lesson, 'wb')}
-                        className="flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-[#1b7a45] px-2 py-2 text-white shadow-[0_3px_0_#11522e] transition hover:bg-[#156337] active:translate-y-0.5 active:shadow-none cursor-pointer"
+                        className="flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-[#1b7a45] px-2 py-2 text-white shadow-[0_4px_0_#11522e] transition hover:bg-[#156337] active:translate-y-0.5 active:shadow-none cursor-pointer"
                       >
-                        <span className="inline-flex items-center gap-1 text-xs font-extrabold leading-none">
-                          <PencilLine className="h-3.5 w-3.5 shrink-0" />
-                          <span>Work Book</span>
+                        <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold leading-none">
+                          <PencilLine className="h-4 w-4 shrink-0" />
+                          <span>{m.wbBtnLabel}</span>
                         </span>
                         <span className="mt-1 text-[10px] font-bold text-white/90 tabular-nums">
-                          {wbDone}/{wbTotal}
+                          Work Book · {wbDone}/{wbTotal}
                         </span>
                       </button>
                     </div>
@@ -515,11 +535,11 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
                   }}
                   className={`rounded-2xl border-2 py-2.5 px-3 text-xs font-extrabold transition cursor-pointer ${
                     semester === 'sem1'
-                      ? 'border-[#0d734c] bg-[#0d734c] text-white'
-                      : 'border-[#d6e4dc] bg-[#f8fcfa] text-[#17302b]'
+                      ? 'border-[#2466a8] bg-[#2466a8] text-white'
+                      : 'border-[#cfe0f0] bg-[#f4f9ff] text-[#244b73]'
                   }`}
                 >
-                  {sem1TabLabel}
+                  సెమిస్టర్ – 1 ({sem1Lessons.length > 0 ? sem1Lessons.length : 'త్వరలో'})
                 </button>
                 <button
                   type="button"
@@ -529,11 +549,11 @@ export const SubjectHubView: React.FC<SubjectHubViewProps> = ({
                   }}
                   className={`rounded-2xl border-2 py-2.5 px-3 text-xs font-extrabold transition cursor-pointer ${
                     semester === 'sem2'
-                      ? 'border-[#0d734c] bg-[#0d734c] text-white'
-                      : 'border-[#d6e4dc] bg-[#f8fcfa] text-[#17302b]'
+                      ? 'border-[#1b7a45] bg-[#1b7a45] text-white'
+                      : 'border-[#c5e2d0] bg-[#eef8f1] text-[#145a32]'
                   }`}
                 >
-                  {sem2TabLabel}
+                  సెమిస్టర్ – 2 ({sem2Lessons.length > 0 ? sem2Lessons.length : 'త్వరలో'})
                 </button>
               </div>
             </div>

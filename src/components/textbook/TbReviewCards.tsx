@@ -1,9 +1,13 @@
 import {ArrowRight, PencilLine} from 'lucide-react';
-import React, {useState} from 'react';
+import React, {useEffect, useId, useRef, useState} from 'react';
+import {useSpeechState} from '../../hooks/useSpeechState';
 import {assetUrl} from '../../lib/assetUrl';
 import {playChime, speakText} from '../../lib/audio';
+import {cleanDisplayTitle, dispatchGlobalToast, hasTeluguScript} from '../../lib/displayTitle';
 import type {AppLang} from '../../types/curriculum';
 import type {TextbookCard} from '../../types/textbook';
+import {KidVoiceBar} from '../KidVoiceBar';
+import {SuriCheerSticker} from '../SuriCheerSticker';
 
 type CheckProps = {
   card: Extract<TextbookCard, {type: 'tb-check'}>;
@@ -20,7 +24,9 @@ export const TbCheckCard: React.FC<CheckProps> = ({card, lang, onComplete, isDon
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-extrabold text-[#17302b]">{card.title}</h3>
+        <h3 className="text-lg font-extrabold text-[#17302b]">
+          {cleanDisplayTitle(card.title)}
+        </h3>
         <p className="text-xs font-medium text-[#4f6a5c] mt-0.5">{card.subtitle}</p>
       </div>
 
@@ -197,7 +203,7 @@ export const TbCheckCard: React.FC<CheckProps> = ({card, lang, onComplete, isDon
       <button
         type="button"
         onClick={onComplete}
-        className="w-full rounded-2xl bg-[#1b7a45] py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#11522e] active:translate-y-0.5 cursor-pointer"
+        className="w-full rounded-2xl bg-[#1b7a45] py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#11522e] active:translate-y-0.5 active:shadow-none transition cursor-pointer"
       >
         {isDone ? '✅ పూర్తయింది' : 'నేను నేర్చుకున్నాను ⭐'}
       </button>
@@ -209,38 +215,133 @@ type DomainProps = {
   card: Extract<TextbookCard, {type: 'domain-map'}>;
   onComplete: () => void;
   isDone: boolean;
+  onToast?: (msg: string) => void;
 };
 
-export const DomainMapCard: React.FC<DomainProps> = ({card, onComplete, isDone}) => (
-  <div className="space-y-4">
-    <h3 className="text-lg font-extrabold text-[#17302b]">{card.title}</h3>
-    <div className="overflow-x-auto rounded-2xl border border-[#cfe5d7]">
-      <table className="w-full text-left text-xs sm:text-sm">
-        <thead className="bg-[#e6f4ea] text-[#17302b]">
-          <tr>
-            <th className="px-3 py-2.5 font-extrabold w-2/5">రంగాలు (డొమైన్స్)</th>
-            <th className="px-3 py-2.5 font-extrabold">అంశాలు / భావనలు / కృత్యాలు</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#e6f0ea] bg-white">
-          {card.rows.map((r, i) => (
-            <tr key={i}>
-              <td className="px-3 py-2.5 font-extrabold text-[#1b7a45] align-top">{r.domain}</td>
-              <td className="px-3 py-2.5 text-[#253f35] leading-relaxed">{r.activity}</td>
+export const DomainMapCard: React.FC<DomainProps> = ({card, onComplete, isDone, onToast}) => {
+  const speech = useSpeechState();
+  const tableId = useId();
+  const rowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
+  const notify = onToast ?? dispatchGlobalToast;
+
+  // CRITICAL language fix: detect Telugu script directly so Telugu-only concept tables ALWAYS use 'te-IN'.
+  const isTeluguOnly = card.rows.some(
+    (r) => hasTeluguScript(r.domain) || hasTeluguScript(r.activity),
+  );
+  const resolvedLang: AppLang = isTeluguOnly ? 'te-IN' : 'en-IN';
+  const rowItems = card.rows.map((r) => `${r.domain}. ${r.activity}`);
+
+  const isTablePlaying = speech.status !== 'idle' && speech.sourceId === tableId;
+  let activeRowIdx = -1;
+  if (isTablePlaying && speech.itemIndex >= 0 && speech.itemIndex < card.rows.length) {
+    activeRowIdx = speech.itemIndex;
+  } else if (speech.status !== 'idle' && speech.sourceId?.startsWith(`${tableId}-row-`)) {
+    const parsed = Number(speech.sourceId.replace(`${tableId}-row-`, ''));
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed < card.rows.length) {
+      activeRowIdx = parsed;
+    }
+  }
+
+  useEffect(() => {
+    if (activeRowIdx >= 0) {
+      rowRefs.current[activeRowIdx]?.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    }
+  }, [activeRowIdx]);
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-lg font-extrabold text-[#17302b] min-w-0">
+            {cleanDisplayTitle(card.title)}
+          </h3>
+          <KidVoiceBar
+            items={rowItems}
+            lang={resolvedLang}
+            sourceId={tableId}
+            labelTe="వినండి"
+            labelEn="Listen"
+            onToast={notify}
+          />
+        </div>
+        <SuriCheerSticker
+          compact
+          tone="hint"
+          message={
+            isTeluguOnly
+              ? 'స్పీకర్ నొక్కి మెరుస్తున్న వరుసను చూస్తూ వినండి! ఏ వరుసనైనా నొక్కవచ్చు.'
+              : 'Tap the speaker to hear every row, or tap any row!'
+          }
+        />
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-[#cfe5d7]">
+        <table className="w-full text-left text-xs sm:text-sm">
+          <thead className="bg-[#e6f4ea] text-[#17302b]">
+            <tr>
+              <th className="px-3 py-2.5 font-extrabold w-2/5">
+                {isTeluguOnly ? 'రంగాలు (డొమైన్స్)' : 'Domains'}
+              </th>
+              <th className="px-3 py-2.5 font-extrabold">
+                {isTeluguOnly ? 'అంశాలు / భావనలు / కృత్యాలు' : 'Concepts / Activities'}
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-[#e6f0ea] bg-white">
+            {card.rows.map((r, i) => {
+              const rowActive = i === activeRowIdx;
+              const rowLang: AppLang =
+                hasTeluguScript(r.domain) || hasTeluguScript(r.activity) ? 'te-IN' : 'en-IN';
+              return (
+                <tr
+                  key={i}
+                  ref={(el) => {
+                    rowRefs.current[i] = el;
+                  }}
+                  onClick={() => {
+                    playChime('tap');
+                    speakText(`${r.domain}. ${r.activity}`, rowLang, notify, {
+                      sourceId: `${tableId}-row-${i}`,
+                      toggle: true,
+                    });
+                  }}
+                  className={`cursor-pointer transition ${
+                    rowActive
+                      ? 'bg-[#ffefb3] text-[#4f3300] ring-1 ring-inset ring-[#e6b422]'
+                      : 'hover:bg-[#f6fbf7]'
+                  }`}
+                >
+                  <td
+                    className={`px-3 py-2.5 font-extrabold align-top ${
+                      rowActive ? 'text-[#4f3300]' : 'text-[#1b7a45]'
+                    }`}
+                  >
+                    {rowActive ? `🔊 ${r.domain}` : r.domain}
+                  </td>
+                  <td
+                    className={`px-3 py-2.5 leading-relaxed ${
+                      rowActive ? 'text-[#4f3300] font-semibold' : 'text-[#253f35]'
+                    }`}
+                  >
+                    {r.activity}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <button
+        type="button"
+        onClick={onComplete}
+        className="w-full rounded-2xl bg-[#1b7a45] py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#11522e] active:translate-y-0.5 active:shadow-none transition cursor-pointer"
+      >
+        {isDone ? '✅ పాఠ్యపుస్తకం పూర్తయింది' : 'పాఠం పూర్తి చేసాను ⭐'}
+      </button>
     </div>
-    <button
-      type="button"
-      onClick={onComplete}
-      className="w-full rounded-2xl bg-[#1b7a45] py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#11522e] active:translate-y-0.5 cursor-pointer"
-    >
-      {isDone ? '✅ పాఠ్యపుస్తకం పూర్తయింది' : 'పాఠం పూర్తి చేసాను ⭐'}
-    </button>
-  </div>
-);
+  );
+};
 
 type ContinuedProps = {
   card: Extract<TextbookCard, {type: 'continued'}>;
@@ -252,14 +353,12 @@ export const ContinuedCard: React.FC<ContinuedProps> = ({card, onGoWorkbook}) =>
     <p className="text-sm font-extrabold text-[#7a4e00]">
       కొనసాగింపు → {card.nextPartLabel}
     </p>
-    <p className="text-xs font-bold text-[#5a4212]">
-      రాబోయే అంశాలు: {card.pendingPages}
-    </p>
+    <p className="text-xs font-bold text-[#5a4212]">రాబోయే అంశాలు: {card.pendingPages}</p>
     <p className="text-xs sm:text-sm leading-relaxed text-[#4f3a12]">{card.note}</p>
     <button
       type="button"
       onClick={onGoWorkbook}
-      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1b7a45] px-5 py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#11522e] active:translate-y-0.5 cursor-pointer"
+      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#1b7a45] px-5 py-3 text-sm font-extrabold text-white shadow-[0_4px_0_#11522e] active:translate-y-0.5 active:shadow-none transition cursor-pointer"
     >
       <PencilLine className="h-4 w-4" />
       <span>వర్క్‌బుక్ ఆటలు ఆడండి</span>

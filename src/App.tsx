@@ -1,9 +1,9 @@
 import {Volume2, VolumeX, X} from 'lucide-react';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {BooksShelfView} from './components/BooksShelfView';
+import {BooksShelfView, type LastLessonInfo} from './components/BooksShelfView';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {PWAInstallButton, PWAShareButton} from './components/PWAInstallButton';
-import {TeluguVoiceGuideModal} from './components/TeluguVoiceGuideModal';
+import {TeluguVoiceGuideModal, getVoiceBannerText} from './components/TeluguVoiceGuideModal';
 import {SignatureFooter} from './components/brand/SignatureFooter';
 import {SplashScreen} from './components/brand/SplashScreen';
 import {ENGLISH_LESSONS, ENGLISH_MISCONCEPTIONS} from './data/english';
@@ -67,6 +67,7 @@ export default function App() {
   const [missingTeluguVoice, setMissingTeluguVoice] = useState(false);
   const [voiceBannerDismissed, setVoiceBannerDismissed] = useState(false);
   const [voiceGuideOpen, setVoiceGuideOpen] = useState(false);
+  const [lastLessonInfo, setLastLessonInfo] = useState<LastLessonInfo | null>(null);
   const prevMissingTeRef = useRef(false);
 
   const showToast = useCallback((msg: string) => {
@@ -75,6 +76,17 @@ export default function App() {
       setToast((prev) => (prev === msg ? null : prev));
     }, 2400);
   }, []);
+
+  useEffect(() => {
+    const onGlobalToast = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (typeof detail === 'string' && detail.trim()) {
+        showToast(detail);
+      }
+    };
+    window.addEventListener('dmb-toast', onGlobalToast);
+    return () => window.removeEventListener('dmb-toast', onGlobalToast);
+  }, [showToast]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -221,6 +233,7 @@ export default function App() {
   };
 
   const openLesson = (lesson: UnitLesson, mode: 'tb' | 'wb' = 'wb') => {
+    setLastLessonInfo({lesson, mode});
     setBooksOpen(false);
     setTab(lesson.subject);
     setOverlay({kind: 'lesson', lesson, mode});
@@ -232,6 +245,7 @@ export default function App() {
     const allLessons = [...TELUGU_LESSONS, ...ENGLISH_LESSONS, ...MATHS_LESSONS];
     const target = allLessons.find((l) => l.id === lessonId);
     if (!target) return;
+    setLastLessonInfo({lesson: target, mode});
     setBooksOpen(false);
     setTab(target.subject);
     setOverlay({kind: 'lesson', lesson: target, mode});
@@ -249,9 +263,7 @@ export default function App() {
         className="flex items-start justify-between gap-2.5 rounded-2xl border border-[#f0c766] bg-[#fff8e1] px-3.5 py-2.5 text-xs font-bold text-[#6e4900] shadow-sm"
       >
         <div className="min-w-0 space-y-1.5">
-          <p className="leading-snug">
-            తెలుగు వాయిస్ కోసం: Settings → Text-to-speech → Google → Install voice data → తెలుగు ఇన్‌స్టాల్ చేయండి.
-          </p>
+          <p className="leading-snug">{getVoiceBannerText()}</p>
           <button
             type="button"
             onClick={() => setVoiceGuideOpen(true)}
@@ -334,6 +346,7 @@ export default function App() {
           mathsLessons={MATHS_LESSONS}
           completedMap={completedMap}
           totalStars={totalDone}
+          lastLesson={lastLessonInfo}
           onBackHome={() => navigateTab('home')}
           onSelectSubject={openSubject}
           onSelectLesson={openLesson}

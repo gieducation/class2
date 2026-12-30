@@ -2,13 +2,11 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Volume2, Square, X} from 'lucide-react';
 import {BRAND} from '../../lib/brand';
 import {
-  cycleSpeechRate,
   getSpeechSnapshot,
   isAppMuted,
   playChime,
   speakText,
   stopSpeech,
-  type SpeechRate,
 } from '../../lib/audio';
 import {dispatchGlobalToast} from '../../lib/displayTitle';
 import {useSpeechState} from '../../hooks/useSpeechState';
@@ -16,28 +14,13 @@ import {useSpeechState} from '../../hooks/useSpeechState';
 type GuidePage = 'home'|'books'|'telugu'|'english'|'maths'|'lesson'|'front-matter'|'misconceptions'|'desageethalu'|'profile';
 type Lines = [string, string];
 
-const SPEED_CHIP: Record<SpeechRate, {label: string; className: string}> = {
-  0.5: {
-    label: '🐢 నెమ్మది',
-    className: 'border-[#9ec8eb] bg-[#edf6ff] text-[#184f80] hover:bg-[#dceeff]',
-  },
-  1: {
-    label: '▶ సాధారణం',
-    className: 'border-[#b9dfc6] bg-[#f2fbf5] text-[#145a32] hover:bg-[#e1f4e7]',
-  },
-  1.5: {
-    label: '🐇 వేగం',
-    className: 'border-[#f0c766] bg-[#fff8e1] text-[#6e4900] hover:bg-[#ffefc2]',
-  },
-};
-
 const guidance: Record<GuidePage, Lines> = {
   home: ['నమస్తే! మన డిజిటల్ మన బడికి స్వాగతం! మంచి మాటలు, గొప్ప వ్యక్తుల జీవితాలు, దేశ భక్తి గీతాలు ఇక్కడ తెలుసుకుందాం.', 'ముందుగా నా గురించి విభాగంలో నీ ఐడీని సృష్టించుకుని, నీ ఫొటోను జోడించు. పాఠ్య పుస్తకాలలో తెలుగు, ఇంగ్లీష్, గణితం ఎంచుకో. చదువుదాం… నేర్చుకుందాం… ఎదుగుదాం!'],
   books: ['ఇవి మన పాఠ్యపుస్తకాలు! తెలుగు, ఇంగ్లీష్, గణితం ఇక్కడ ఉన్నాయి.', 'నచ్చిన పుస్తకం తెరవండి. సెర్చ్‌లో చదవండి లేదా ఆడండి ⭐ బటన్ నొక్కండి!'],
   telugu: ['ఇది మన తెలుగు లోగిలి! పైన సెమిస్టర్ బటన్లతో పాఠాలను చూడండి.', 'నీలం చదవండి బటన్‌తో పాఠ్యపుస్తకం, ఆకుపచ్చ ఆడండి ⭐ బటన్‌తో వర్క్‌బుక్ ఆడండి!'],
   english: ['Welcome to English Blossoms! Let us learn new words.', 'Tap Read to open stories and rhymes, or Play ⭐ for Workbook games!'],
   maths: ['ఇది మన గణిత ప్రపంచం! ఇక్కడ తెలుగు మరియు ఇంగ్లీష్ రెండూ కలిపి నేర్చుకోవచ్చు.', 'ఒక పాఠాన్ని ఎంచుకో. ఒక్కో అడుగు వేస్తూ ప్రయత్నించు!'],
-  lesson: ['చిన్న స్పీకర్ బటన్ నొక్కితే పదాలు/వరుసలు మెరుస్తూ వినిపిస్తాయి!', 'వేగం మార్చడానికి 🐢 నెమ్మది, ▶ సాధారణం, 🐇 వేగం బటన్ నొక్కండి!'],
+  lesson: ['చిన్న స్పీకర్ బటన్ నొక్కితే పదాలు/వరుసలు మెరుస్తూ వినిపిస్తాయి!', 'వినండి, నేర్చుకోండి. అవసరమైతే మళ్లీ స్పీకర్ బటన్ నొక్కి వినండి!'],
   'front-matter': ['ఇక్కడ పుస్తకంలోని ప్రత్యేక విభాగాలు ఉన్నాయి.', 'చిన్న స్పీకర్ బటన్ నొక్కి వినండి. వెనక్కి వెళ్లాలంటే పై బటన్ నొక్కు.'],
   misconceptions: ['ఇక్కడ మనం సాధారణంగా చేసే పొరపాట్లను తెలుసుకుందాం.', 'చిత్రాన్ని జాగ్రత్తగా చూసి చిన్న స్పీకర్ బటన్‌తో వివరణ విను!'],
   desageethalu: ['మన దేశ భక్తి గీతాల ప్రపంచానికి స్వాగతం! గీతాల ద్వారా మన దేశ గొప్పతనాన్ని తెలుసుకుందాం.', 'నీకు నచ్చిన గీతాన్ని ఎంచుకుని, స్పీకర్ బటన్ నొక్కి విను. గీతంలోని భావాన్ని కూడా తెలుసుకుందాం!'],
@@ -48,11 +31,11 @@ type Point = {x: number; y: number};
 const SIZE = 52;
 const clamp = (p: Point): Point => ({
   x: Math.max(4, Math.min(window.innerWidth - SIZE - 4, p.x)),
-  y: Math.max(8, Math.min(window.innerHeight - SIZE - 4, p.y)),
+  y: Math.max(8, Math.min(window.innerHeight - SIZE - 8, p.y)),
 });
 const initial = (): Point => {
   const rect = document.getElementById('suri-signature-strip')?.getBoundingClientRect();
-  return clamp({x: window.innerWidth - SIZE - 8, y: rect ? rect.top + (rect.height - SIZE) / 2 : window.innerHeight - SIZE - 8});
+  return clamp({x: window.innerWidth - SIZE - 8, y: rect ? rect.top + Math.max(0, (rect.height - SIZE) / 2) : window.innerHeight - SIZE - 8});
 };
 
 export function SuriSubbuGuide({page, onHide}: {page: GuidePage; onHide: () => void}) {
@@ -64,7 +47,6 @@ export function SuriSubbuGuide({page, onHide}: {page: GuidePage; onHide: () => v
   const speech = useSpeechState();
   const active = speech.sourceId === 'suri-subbu-guide' && speech.status !== 'idle';
   const lines = guidance[page];
-  const speedMeta = SPEED_CHIP[speech.rate] ?? SPEED_CHIP[1];
 
   useEffect(() => {
     setOpen(false);
@@ -110,12 +92,6 @@ export function SuriSubbuGuide({page, onHide}: {page: GuidePage; onHide: () => v
     speakText(lines.join('\n\n'), page === 'english' ? 'en-IN' : 'te-IN', dispatchGlobalToast, {
       sourceId: 'suri-subbu-guide',
     });
-  };
-
-  const handleCycleSpeed = () => {
-    const next = cycleSpeechRate();
-    playChime('tap');
-    dispatchGlobalToast(SPEED_CHIP[next].label);
   };
 
   return <>
@@ -178,16 +154,7 @@ export function SuriSubbuGuide({page, onHide}: {page: GuidePage; onHide: () => v
           className="mt-3 w-full rounded-xl border border-[#d9b363] bg-white px-3 py-2 text-sm font-bold text-[#795719] cursor-pointer">
           సహాయ చిహ్నాన్ని దాచు
         </button>
-        <div className="mt-3 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCycleSpeed}
-            aria-label={`వేగం ${speedMeta.label} — మార్చడానికి నొక్కండి`}
-            title={`వేగం: ${speedMeta.label} — మార్చడానికి నొక్కండి`}
-            className={`shrink-0 rounded-2xl border px-3 py-3 text-xs font-extrabold transition active:scale-95 cursor-pointer whitespace-nowrap ${speedMeta.className}`}
-          >
-            {speedMeta.label}
-          </button>
+        <div className="mt-3 flex items-center">
           <button
             type="button"
             onClick={handleSpeak}

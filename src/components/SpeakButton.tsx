@@ -1,13 +1,7 @@
 import {Pause, Play, Volume2} from 'lucide-react';
 import React, {useId} from 'react';
 import {useSpeechState} from '../hooks/useSpeechState';
-import {
-  cycleSpeechRate,
-  isSpeechActiveFor,
-  playChime,
-  speakText,
-  type SpeechRate,
-} from '../lib/audio';
+import {isSpeechActiveFor, speakText} from '../lib/audio';
 import {extractSpeechText, isBilingualText} from '../lib/bilingualText';
 
 interface SpeakButtonProps {
@@ -22,37 +16,12 @@ interface SpeakButtonProps {
   audioSrc?: string;
 }
 
-const SPEED_META: Record<
-  SpeechRate,
-  {label: string; title: string; toast: string; className: string}
-> = {
-  0.5: {
-    label: '0.5x',
-    title: 'వేగం: నెమ్మది (0.5x) — మార్చడానికి నొక్కండి',
-    toast: '🐢 వేగం: 0.5x (చాలా నెమ్మది)',
-    className: 'border-[#9ec8eb] bg-[#edf6ff] text-[#184f80] hover:bg-[#dceeff]',
-  },
-  1: {
-    label: '1x',
-    title: 'వేగం: సాధారణం (1x) — మార్చడానికి నొక్కండి',
-    toast: '▶️ వేగం: 1x (పిల్లలకు అనుకూల సాధారణ వేగం)',
-    className: 'border-[#b9dfc6] bg-[#f2fbf5] text-[#145a32] hover:bg-[#e1f4e7]',
-  },
-  1.5: {
-    label: '1.5x',
-    title: 'వేగం: వేగం (1.5x) — మార్చడానికి నొక్కండి',
-    toast: '🐇 వేగం: 1.5x (కొంచెం వేగం)',
-    className: 'border-[#f0c766] bg-[#fff8e1] text-[#6e4900] hover:bg-[#ffefc2]',
-  },
-};
-
 export const SpeakButton: React.FC<SpeakButtonProps> = ({
   text,
   lang = 'te-IN',
   onToast,
   label,
   size = 'md',
-  showSpeed = true,
   audioSrc,
 }) => {
   const sourceId = useId();
@@ -74,8 +43,6 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
   const isEnPlaying = isEnActive && speech.status === 'playing';
   const isEnPaused = isEnActive && speech.status === 'paused';
 
-  const speedMeta = SPEED_META[speech.rate] ?? SPEED_META[1];
-  const shouldShowSpeed = Boolean(label) || showSpeed;
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -96,32 +63,10 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
     });
   };
 
-  const handleSpeedCycle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const next = cycleSpeechRate();
-    playChime('tap');
-    onToast?.((SPEED_META[next] ?? SPEED_META[1]).toast);
-  };
-
-  const speedButton = shouldShowSpeed ? (
-    <button
-      type="button"
-      onClick={handleSpeedCycle}
-      aria-label={`స్పీడ్ ${speedMeta.label} — మార్చడానికి నొక్కండి`}
-      title={speedMeta.title}
-      className={`inline-flex items-center justify-center rounded-xl border font-extrabold tabular-nums active:scale-95 transition whitespace-nowrap shrink-0 cursor-pointer ${
-        label || size === 'md' ? 'min-h-[44px] px-2.5 text-xs' : 'min-h-[40px] px-2 text-[11px]'
-      } ${speedMeta.className}`}
-    >
-      {speedMeta.label}
-    </button>
-  ) : null;
-
   if (isBilingual) {
     const pillPad = size === 'sm' ? 'h-9 px-2.5 text-[11px]' : 'h-10 px-3 text-xs';
     return (
       <div className="inline-flex flex-wrap items-center gap-1.5 shrink-0">
-        {speedButton}
         <button
           type="button"
           onClick={(e) => handleBilingualClick(e, 'te-IN')}
@@ -199,13 +144,7 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
       </button>
     );
 
-    if (!speedButton) return button;
-    return (
-      <div className="inline-flex items-center gap-1.5 shrink-0">
-        {speedButton}
-        {button}
-      </div>
-    );
+    return button;
   }
 
   const iconButton = (
@@ -233,11 +172,5 @@ export const SpeakButton: React.FC<SpeakButtonProps> = ({
     </button>
   );
 
-  if (!speedButton) return iconButton;
-  return (
-    <div className="inline-flex items-center gap-1.5 shrink-0">
-      {speedButton}
-      {iconButton}
-    </div>
-  );
+  return iconButton;
 };

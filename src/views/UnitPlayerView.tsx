@@ -565,7 +565,13 @@ export const UnitPlayerView: React.FC<UnitPlayerViewProps> = ({
                 className="inline-flex min-h-[48px] items-center justify-center gap-1 rounded-2xl bg-[#2466a8] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_4px_0_#164473] hover:bg-[#1e5892] active:translate-y-0.5 transition cursor-pointer whitespace-nowrap"
               >
                 <ChevronLeft className="h-4 w-4 shrink-0" />
-                <span>{lesson.lang === 'te-IN' ? 'వెనుకకు' : 'Back'}</span>
+                <span>
+                  {lesson.subject === 'maths'
+                    ? 'వెనుకకు / Back'
+                    : lesson.lang === 'te-IN'
+                      ? 'వెనుకకు'
+                      : 'Back'}
+                </span>
               </button>
               <span className="text-xs font-extrabold text-[#4f6a5c] whitespace-nowrap">
                 {stepIdx + 1} / {lesson.steps.length} {isDone ? '· ⭐' : ''}
@@ -577,12 +583,16 @@ export const UnitPlayerView: React.FC<UnitPlayerViewProps> = ({
               >
                 <span>
                   {stepIdx < lesson.steps.length - 1
-                    ? lesson.lang === 'te-IN'
-                      ? 'తర్వాతి ఆట'
-                      : 'Next Game'
-                    : lesson.lang === 'te-IN'
-                      ? 'పాఠాల జాబితాకు'
-                      : 'Lessons List'}
+                    ? lesson.subject === 'maths'
+                      ? 'తదుపరి / Next'
+                      : lesson.lang === 'te-IN'
+                        ? 'తర్వాతి ఆట'
+                        : 'Next Game'
+                    : lesson.subject === 'maths'
+                      ? 'పాఠాలు / Lessons'
+                      : lesson.lang === 'te-IN'
+                        ? 'పాఠాల జాబితాకు'
+                        : 'Lessons List'}
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0" />
               </button>

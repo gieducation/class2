@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {playChime, speakText} from '../../lib/audio';
 import {assetUrl} from '../../lib/assetUrl';
+import {hasTeluguScript} from '../../lib/displayTitle';
 import type {
   AppLang,
   NumberBondRow,
@@ -44,7 +45,12 @@ export const NumberBondsGame: React.FC<{
           <h3 className="text-lg font-extrabold text-[#1b7a45]">{title}</h3>
           <p className="text-sm text-[#355246]">{instruction}</p>
         </div>
-        <SpeakButton text={instruction} lang="en-IN" onToast={onToast} size="sm" />
+        <SpeakButton
+          text={instruction}
+          lang={hasTeluguScript(instruction) ? 'te-IN' : 'en-IN'}
+          onToast={onToast}
+          size="sm"
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
@@ -123,7 +129,11 @@ export const TenFrameGallery: React.FC<{
     const next = {...seen, [it.number]: true};
     setSeen(next);
     playChime('tap');
-    speakText(`${it.number}, ${it.word}`, 'en-IN', onToast);
+    speakText(
+      it.wordTe ? `${it.number}, ${it.wordTe}, ${it.word}` : `${it.number}, ${it.word}`,
+      it.wordTe ? 'te-IN' : 'en-IN',
+      onToast,
+    );
     if (Object.keys(next).length >= Math.min(5, items.length)) {
       onComplete();
     }
@@ -131,8 +141,18 @@ export const TenFrameGallery: React.FC<{
 
   return (
     <div className="rounded-[22px] bg-white p-4 shadow-[0_3px_14px_rgba(27,122,69,0.12)] space-y-3">
-      <h3 className="text-lg font-extrabold text-[#1b7a45]">{title}</h3>
-      <p className="text-sm text-[#355246]">{instruction}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h3 className="text-lg font-extrabold text-[#1b7a45]">{title}</h3>
+          <p className="text-sm text-[#355246]">{instruction}</p>
+        </div>
+        <SpeakButton
+          text={instruction}
+          lang={hasTeluguScript(instruction) ? 'te-IN' : 'en-IN'}
+          onToast={onToast}
+          size="sm"
+        />
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {items.map((it) => {
           const on = !!seen[it.number];
@@ -269,8 +289,18 @@ export const ShopGame: React.FC<{
 
   return (
     <div className="rounded-[22px] bg-white p-4 shadow-[0_3px_14px_rgba(27,122,69,0.12)] space-y-4">
-      <h3 className="text-lg font-extrabold text-[#1b7a45]">{title}</h3>
-      <p className="text-sm text-[#355246]">{instruction}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h3 className="text-lg font-extrabold text-[#1b7a45]">{title}</h3>
+          <p className="text-sm text-[#355246]">{instruction}</p>
+        </div>
+        <SpeakButton
+          text={instruction}
+          lang={hasTeluguScript(instruction) ? 'te-IN' : 'en-IN'}
+          onToast={onToast}
+          size="sm"
+        />
+      </div>
       {image && (
         <img src={assetUrl(image)} alt={title} className="w-full max-h-60 rounded-2xl object-contain bg-[#f9fbf9] border border-[#dceae1]" />
       )}
@@ -354,8 +384,17 @@ export const PatternsGame: React.FC<{
 
   return (
     <div className="rounded-[22px] bg-white p-4 shadow-[0_3px_14px_rgba(27,122,69,0.12)] space-y-4">
-      <h3 className="text-lg font-extrabold text-[#1b7a45]">{title}</h3>
-      <p className="text-sm text-[#355246]">{instruction}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h3 className="text-lg font-extrabold text-[#1b7a45]">{title}</h3>
+          <p className="text-sm text-[#355246]">{instruction}</p>
+        </div>
+        <SpeakButton
+          text={instruction}
+          lang={hasTeluguScript(instruction) ? 'te-IN' : lang}
+          size="sm"
+        />
+      </div>
       <div className="space-y-3">
         {items.map((it) => {
           const ok = !!solved[it.id];

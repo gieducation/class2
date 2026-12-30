@@ -41,6 +41,8 @@ export interface SpeakOptions {
   audioSrc?: string;
   /** Optional ordered lines/words/rows so speech.itemIndex maps 1:1 for exact glowing highlight sync. */
   items?: string[];
+  /** When true, always use the requested lang voice instead of switching per-chunk script. */
+  strictLang?: boolean;
 }
 
 const RATE_STORAGE_KEY = 'dmb_speech_rate_v1';
@@ -158,6 +160,7 @@ let chunks: string[] = [];
 let chunkToItem: number[] = [];
 let currentChunk = 0;
 let currentLang: 'te-IN' | 'en-IN' = 'te-IN';
+let currentStrictLang = false;
 let currentText = '';
 let currentSourceId: string | null = null;
 let activeFallback: ((message: string) => void) | undefined;
@@ -482,7 +485,15 @@ function speakChunkAt(index: number, activeSession: number): void {
   }
 
   const synth = window.speechSynthesis;
-  const match = getBestVoice(currentLang);
+  const chunkText = chunks[index];
+  const chunkLang: 'te-IN' | 'en-IN' = currentStrictLang
+    ? currentLang
+    : /[\u0C00-\u0C7F]/.test(chunkText)
+      ? 'te-IN'
+      : /[A-Za-z]/.test(chunkText)
+        ? 'en-IN'
+        : currentLang;
+  const match = getBestVoice(chunkLang) ?? getBestVoice(currentLang);
   currentChunk = index;
   const activeItemIndex = index < chunkToItem.length ? chunkToItem[index] : index;
 
@@ -498,8 +509,8 @@ function speakChunkAt(index: number, activeSession: number): void {
   });
 
   try {
-    const utter = new SpeechSynthesisUtterance(chunks[index]);
-    utter.lang = currentLang;
+    const utter = new SpeechSynthesisUtterance(chunkText);
+    utter.lang = match ? chunkLang : currentLang;
     if (match) utter.voice = match;
     utter.rate = getTtsRateFor(currentRate);
     utter.pitch = 1;
@@ -713,7 +724,8 @@ function startSpeechSynthesis(
   lang: 'te-IN' | 'en-IN',
   sourceId: string | null,
   onFallback?: (message: string) => void,
-  items?: string[]
+  items?: string[],
+  strictLang = false
 ): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     playChime('tap');
@@ -753,6 +765,7 @@ function startSpeechSynthesis(
 
   currentText = clean;
   currentLang = lang;
+  currentStrictLang = strictLang;
   currentSourceId = sourceId;
   activeFallback = onFallback;
   currentChunk = 0;
@@ -904,7 +917,7 @@ export function speakText(
   }
 
   disposeActiveAudio();
-  startSpeechSynthesis(clean, lang, sourceId, onFallback, options?.items);
+  startSpeechSynthesis(clean, lang, sourceId, onFallback, options?.items, Boolean(options?.strictLang));
 }
 
 export function splitTeluguGraphemes(word: string): string[] {

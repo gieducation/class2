@@ -218,16 +218,16 @@ export const BooksSuriGuide: React.FC<BooksSuriGuideProps> = ({context}) => {
         className="fixed z-30 flex items-center justify-center overflow-hidden rounded-full border-[3px] border-[#d9aa45] bg-[#fff5d9] shadow-[0_4px_14px_rgba(25,76,48,0.28)] cursor-grab active:cursor-grabbing transition-transform hover:scale-105 active:scale-95"
       >
         <img
-          src={BRAND.suriImg}
+          src={BRAND.suriSubbuImg}
           alt=""
           draggable={false}
-          className="pointer-events-none h-full w-full object-cover object-top"
+          className="pointer-events-none h-full w-full object-cover"
         />
       </button>
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17302b]/40 backdrop-blur-[2px] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3"
           onClick={handleClose}
         >
           <section
@@ -235,62 +235,55 @@ export const BooksSuriGuide: React.FC<BooksSuriGuideProps> = ({context}) => {
             aria-modal="true"
             aria-label={tip.title}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[360px] rounded-[28px] border-2 border-[#d9b363] bg-gradient-to-b from-[#fff9e6] to-white p-4 text-[#17302b] shadow-2xl animate-pop-in space-y-3"
+            className="max-h-[85dvh] w-full max-w-[360px] overflow-y-auto rounded-[28px] border-2 border-[#d9b363] bg-gradient-to-b from-[#fff7df] to-white p-4 text-[#17302b] shadow-xl animate-pop-in"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-[#1b7a45]">{tip.title}</h3>
+              <h2 className="font-extrabold text-[#1b7a45]">{tip.title}</h2>
               <button
                 type="button"
                 autoFocus
                 onClick={handleClose}
                 aria-label="మూసివేయి"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#4a6658] hover:bg-[#eef6f1] cursor-pointer"
+                className="rounded-full bg-white p-2 text-[#17302b] hover:bg-[#eef6f1] cursor-pointer"
               >
-                <X className="h-4 w-4" />
+                <X size={20} />
               </button>
             </div>
 
-            <div className="space-y-2.5 text-sm font-semibold leading-relaxed text-[#1f3b2e]">
-              <div className="flex items-start gap-2.5">
-                <img
-                  src={BRAND.suriImg}
-                  alt="సూరి"
-                  className="h-11 w-11 shrink-0 rounded-full border-2 border-[#d9aa45] bg-[#fff5d9] object-cover object-top shadow-sm"
-                />
-                <div className="flex-1 rounded-2xl rounded-tl-sm border border-[#d5e8d8] bg-[#f2fbf5] p-3">
-                  <p className="text-[11px] font-extrabold text-[#1b7a45] mb-0.5">సూరి</p>
-                  <p>{tip.line1}</p>
-                </div>
+            <img
+              src={BRAND.suriSubbuImg}
+              alt="సూరి మరియు సుబ్బు"
+              className="mx-auto my-2 h-24 w-32 object-contain"
+            />
+
+            <div className="space-y-2">
+              <div className="rounded-2xl border border-[#d5e8d8] bg-[#f0f9f2] p-3">
+                <p className="text-xs font-extrabold text-[#1b7a45]">సూరి</p>
+                <p className="mt-1 text-sm font-semibold leading-relaxed">{tip.line1}</p>
               </div>
-              <div className="flex items-start gap-2.5 flex-row-reverse">
-                <img
-                  src={BRAND.subbuImg}
-                  alt="సుబ్బు"
-                  className="h-11 w-11 shrink-0 rounded-full border-2 border-[#d9aa45] bg-[#fff5d9] object-cover object-top shadow-sm"
-                />
-                <div className="flex-1 rounded-2xl rounded-tr-sm border border-[#f0d99e] bg-[#fff9e8] p-3">
-                  <p className="text-[11px] font-extrabold text-[#8a5d00] mb-0.5">సుబ్బు</p>
-                  <p>{tip.line2}</p>
-                </div>
+              <div className="rounded-2xl border border-[#d5e8d8] bg-[#f0f9f2] p-3">
+                <p className="text-xs font-extrabold text-[#1b7a45]">సుబ్బు</p>
+                <p className="mt-1 text-sm font-semibold leading-relaxed">{tip.line2}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="mt-3 flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleCycleSpeed}
                 aria-label={`వేగం ${speedMeta.label} — మార్చడానికి నొక్కండి`}
-                className={`shrink-0 rounded-2xl border px-3 py-2.5 text-xs font-extrabold transition active:scale-95 cursor-pointer whitespace-nowrap ${speedMeta.className}`}
+                title={`వేగం: ${speedMeta.label} — మార్చడానికి నొక్కండి`}
+                className={`shrink-0 rounded-2xl border px-3 py-3 text-xs font-extrabold transition active:scale-95 cursor-pointer whitespace-nowrap ${speedMeta.className}`}
               >
                 {speedMeta.label}
               </button>
               <button
                 type="button"
                 onClick={handleSpeak}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1b7a45] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_3px_0_#11522e] active:translate-y-0.5 cursor-pointer"
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1b7a45] px-4 py-3 font-bold text-white shadow-[0_3px_0_#11522e] active:translate-y-0.5 cursor-pointer"
               >
-                {isActive ? <Square className="h-4 w-4 fill-current" /> : <Volume2 className="h-4 w-4" />}
-                <span>{isActive ? 'ఆపండి' : 'వినండి'}</span>
+                {isActive ? <Square size={18} /> : <Volume2 size={20} />}
+                <span>{isActive ? 'ఆపండి' : 'విని తెలుసుకోండి'}</span>
               </button>
             </div>
           </section>

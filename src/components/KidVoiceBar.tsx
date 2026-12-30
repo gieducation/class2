@@ -9,6 +9,7 @@ import {
   speakText,
   type SpeechRate,
 } from '../lib/audio';
+import {extractSpeechItems, extractSpeechText, hasBilingualContent} from '../lib/bilingualText';
 import {dispatchGlobalToast} from '../lib/displayTitle';
 import type {AppLang} from '../types/curriculum';
 
@@ -55,26 +56,42 @@ export const KidVoiceBar: React.FC<KidVoiceBarProps> = ({
   items,
   lang = 'te-IN',
   sourceId: propSourceId,
+  secondarySourceId,
   labelTe,
   labelEn,
   onToast,
 }) => {
   const autoId = useId();
   const sourceId = propSourceId ?? autoId;
+  const enSourceId = secondarySourceId ?? `${sourceId}-en`;
   const speech = useSpeechState();
   const notify = onToast ?? dispatchGlobalToast;
 
   const isTe = lang.startsWith('te');
   const joinedText = (text ?? (items ? items.filter(Boolean).join('. ') : '')).trim();
-  const isActive = isSpeechActiveFor(speech, sourceId, joinedText, lang);
-  const isPlaying = isActive && speech.status === 'playing';
-  const isPaused = isActive && speech.status === 'paused';
+  const isBilingual = hasBilingualContent(text, items);
+
+  const teItems = items ? extractSpeechItems(items, 'te-IN') : undefined;
+  const enItems = items ? extractSpeechItems(items, 'en-IN') : undefined;
+  const teText = isBilingual ? extractSpeechText(joinedText, 'te-IN') : joinedText;
+  const enText = isBilingual ? extractSpeechText(joinedText, 'en-IN') : joinedText;
+
+  const isTeActive = isSpeechActiveFor(speech, sourceId, teText, 'te-IN');
+  const isTePlaying = isTeActive && speech.status === 'playing';
+  const isTePaused = isTeActive && speech.status === 'paused';
+
+  const isEnActive = isSpeechActiveFor(speech, enSourceId, enText, 'en-IN');
+  const isEnPlaying = isEnActive && speech.status === 'playing';
+  const isEnPaused = isEnActive && speech.status === 'paused';
+
+  const isSingleActive = isSpeechActiveFor(speech, sourceId, joinedText, lang);
+  const isSinglePlaying = isSingleActive && speech.status === 'playing';
+  const isSinglePaused = isSingleActive && speech.status === 'paused';
 
   const speed = SPEED_META[speech.rate] ?? SPEED_META[1];
   const buttonLabel = isTe ? labelTe : labelEn;
 
-  const handlePlay = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const guardMuted = (): boolean => {
     if (isAppMuted()) {
       notify(
         isTe
@@ -84,8 +101,30 @@ export const KidVoiceBar: React.FC<KidVoiceBarProps> = ({
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('dmb-sound-muted'));
       }
+      return true;
+    }
+    return false;
+  };
+
+  const handlePlay = (e: React.MouseEvent, targetLang: AppLang, useStrict = false) => {
+    e.stopPropagation();
+    if (guardMuted()) return;
+
+    if (useStrict && isBilingual) {
+      const payloadText = targetLang === 'te-IN' ? teText : enText;
+      const payloadItems = targetLang === 'te-IN' ? teItems : enItems;
+      const payloadSource = targetLang === 'te-IN' ? sourceId : enSourceId;
+      if (!payloadText) return;
+      playChime('tap');
+      speakText(payloadText, targetLang, notify, {
+        sourceId: payloadSource,
+        toggle: true,
+        items: payloadItems,
+        strictLang: true,
+      });
       return;
     }
+
     if (!joinedText) return;
     playChime('tap');
     speakText(joinedText, lang, notify, {
@@ -103,9 +142,76 @@ export const KidVoiceBar: React.FC<KidVoiceBarProps> = ({
     notify(isTe ? nextMeta.toastTe : nextMeta.toastEn);
   };
 
-  const speakerBg = isPlaying
+  const speedChip = (
+    <button
+      type="button"
+      onClick={handleCycleSpeed}
+      aria-label={isTe ? `చదివే వేగం: ${speed.labelTe}` : `Reading speed: ${speed.labelEn}`}
+      title={isTe ? 'వేగం మార్చడానికి నొక్కండి' : 'Tap to change reading speed'}
+      className={`inline-flex h-10 items-center justify-center rounded-full border-2 px-2.5 text-[11px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-[0_2px_0_rgba(0,0,0,0.06)] cursor-pointer ${speed.className}`}
+    >
+      {isTe ? speed.labelTe : speed.labelEn}
+    </button>
+  );
+
+  if (isBilingual) {
+    const teBg = isTePlaying
+      ? 'bg-[#c97a16] ring-2 ring-[#f0c64d]'
+      : isTePaused
+        ? 'bg-[#145a32] ring-2 ring-[#9be0b3]'
+        : 'bg-[#1b7a45] hover:bg-[#156337]';
+    const enBg = isEnPlaying
+      ? 'bg-[#c97a16] ring-2 ring-[#f0c64d]'
+      : isEnPaused
+        ? 'bg-[#164473] ring-2 ring-[#9ec8eb]'
+        : 'bg-[#2466a8] hover:bg-[#1c5289]';
+
+    return (
+      <div className="inline-flex shrink-0 flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={(e) => handlePlay(e, 'te-IN', true)}
+          aria-label={isTePlaying ? 'తెలుగు పాజ్' : isTePaused ? 'తెలుగు కొనసాగించు' : 'తెలుగులో వినండి'}
+          aria-pressed={isTeActive}
+          title="తెలుగు వాయిస్‌లో వినండి"
+          className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-extrabold text-white shadow-[0_2px_0_rgba(0,0,0,0.18)] active:translate-y-0.5 active:shadow-none transition cursor-pointer whitespace-nowrap ${teBg}`}
+        >
+          {isTePlaying ? (
+            <Pause className="h-3.5 w-3.5 shrink-0 fill-current" />
+          ) : isTePaused ? (
+            <Play className="h-3.5 w-3.5 shrink-0 fill-current ml-0.5" />
+          ) : (
+            <Volume2 className="h-3.5 w-3.5 shrink-0" />
+          )}
+          <span>{isTePlaying ? 'పాజ్' : isTePaused ? 'కొనసాగించు' : 'తెలుగు'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={(e) => handlePlay(e, 'en-IN', true)}
+          aria-label={isEnPlaying ? 'Pause English' : isEnPaused ? 'Resume English' : 'Listen in English'}
+          aria-pressed={isEnActive}
+          title="Listen in English voice"
+          className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-extrabold text-white shadow-[0_2px_0_rgba(0,0,0,0.18)] active:translate-y-0.5 active:shadow-none transition cursor-pointer whitespace-nowrap ${enBg}`}
+        >
+          {isEnPlaying ? (
+            <Pause className="h-3.5 w-3.5 shrink-0 fill-current" />
+          ) : isEnPaused ? (
+            <Play className="h-3.5 w-3.5 shrink-0 fill-current ml-0.5" />
+          ) : (
+            <Volume2 className="h-3.5 w-3.5 shrink-0" />
+          )}
+          <span>{isEnPlaying ? 'Pause' : isEnPaused ? 'Resume' : 'EN'}</span>
+        </button>
+
+        {speedChip}
+      </div>
+    );
+  }
+
+  const speakerBg = isSinglePlaying
     ? 'bg-[#c97a16] ring-2 ring-[#f0c64d]'
-    : isPaused
+    : isSinglePaused
       ? 'bg-[#2466a8] ring-2 ring-[#9ec8eb]'
       : 'bg-[#1b7a45] hover:bg-[#156337]';
 
@@ -113,13 +219,13 @@ export const KidVoiceBar: React.FC<KidVoiceBarProps> = ({
     <div className="inline-flex shrink-0 flex-wrap items-center gap-1.5">
       <button
         type="button"
-        onClick={handlePlay}
+        onClick={(e) => handlePlay(e, lang, false)}
         aria-label={
-          isPlaying
+          isSinglePlaying
             ? isTe
               ? 'పాజ్ చేయి'
               : 'Pause reading'
-            : isPaused
+            : isSinglePaused
               ? isTe
                 ? 'కొనసాగించు'
                 : 'Resume reading'
@@ -127,25 +233,25 @@ export const KidVoiceBar: React.FC<KidVoiceBarProps> = ({
                 ? labelTe ?? 'వినండి'
                 : labelEn ?? 'Listen'
         }
-        aria-pressed={isActive}
+        aria-pressed={isSingleActive}
         className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full text-white shadow-[0_2px_0_rgba(0,0,0,0.18)] active:translate-y-0.5 active:shadow-none transition cursor-pointer ${
           buttonLabel ? 'px-3 text-xs font-extrabold' : 'w-10'
         } ${speakerBg}`}
       >
-        {isPlaying ? (
+        {isSinglePlaying ? (
           <Pause className="h-4 w-4 shrink-0 fill-current" />
-        ) : isPaused ? (
+        ) : isSinglePaused ? (
           <Play className="h-4 w-4 shrink-0 fill-current ml-0.5" />
         ) : (
           <Volume2 className="h-4 w-4 shrink-0" />
         )}
         {buttonLabel && (
           <span>
-            {isPlaying
+            {isSinglePlaying
               ? isTe
                 ? 'పాజ్'
                 : 'Pause'
-              : isPaused
+              : isSinglePaused
                 ? isTe
                   ? 'కొనసాగించు'
                   : 'Resume'
@@ -154,15 +260,7 @@ export const KidVoiceBar: React.FC<KidVoiceBarProps> = ({
         )}
       </button>
 
-      <button
-        type="button"
-        onClick={handleCycleSpeed}
-        aria-label={isTe ? `చదివే వేగం: ${speed.labelTe}` : `Reading speed: ${speed.labelEn}`}
-        title={isTe ? 'వేగం మార్చడానికి నొక్కండి' : 'Tap to change reading speed'}
-        className={`inline-flex h-10 items-center justify-center rounded-full border-2 px-2.5 text-[11px] font-extrabold active:scale-95 transition whitespace-nowrap shadow-[0_2px_0_rgba(0,0,0,0.06)] cursor-pointer ${speed.className}`}
-      >
-        {isTe ? speed.labelTe : speed.labelEn}
-      </button>
+      {speedChip}
     </div>
   );
 };

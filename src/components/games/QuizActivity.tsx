@@ -83,9 +83,9 @@ export const QuizActivity: React.FC<QuizActivityProps> = ({
         </span>
       </div>
 
-      <div className="rounded-2xl bg-[#f5fbf7] p-4 flex items-center gap-3">
+      <div className="rounded-2xl bg-[#f5fbf7] p-4 flex flex-wrap items-center gap-3">
         {q.emoji && <span className="text-4xl shrink-0">{q.emoji}</span>}
-        <p className="flex-1 text-lg font-extrabold text-[#17302b]">{q.prompt}</p>
+        <p className="flex-1 min-w-[180px] text-lg font-extrabold text-[#17302b]">{q.prompt}</p>
         <SpeakButton text={q.prompt} lang={lang} onToast={onToast} size="sm" />
       </div>
 

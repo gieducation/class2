@@ -7,6 +7,7 @@ import {cleanDisplayTitle, dispatchGlobalToast, hasTeluguScript} from '../../lib
 import type {AppLang} from '../../types/curriculum';
 import type {TextbookCard} from '../../types/textbook';
 import {KidVoiceBar} from '../KidVoiceBar';
+import {SpeakButton} from '../SpeakButton';
 import {SuriCheerSticker} from '../SuriCheerSticker';
 
 type CheckProps = {
@@ -39,10 +40,13 @@ export const TbCheckCard: React.FC<CheckProps> = ({card, lang, onComplete, isDon
                 key={item.id}
                 className="rounded-2xl border border-[#d6e8dc] bg-[#fffdf7] p-3.5 space-y-2.5"
               >
-                <p className="text-sm font-extrabold text-[#17302b]">
-                  <span className="text-[#1b7a45] tabular-nums mr-1.5">{item.number})</span>
-                  {item.prompt}
-                </p>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="flex-1 min-w-[200px] text-sm font-extrabold text-[#17302b]">
+                    <span className="text-[#1b7a45] tabular-nums mr-1.5">{item.number})</span>
+                    {item.prompt}
+                  </p>
+                  <SpeakButton text={item.prompt} lang={lang} onToast={onToast} size="sm" showSpeed={false} />
+                </div>
                 {item.image && (
                   <img
                     src={assetUrl(item.image)}
@@ -180,10 +184,13 @@ export const TbCheckCard: React.FC<CheckProps> = ({card, lang, onComplete, isDon
               key={item.id}
               className="rounded-2xl border border-[#d6e8dc] bg-[#fffdf7] p-3.5 space-y-2"
             >
-              <p className="text-sm font-extrabold text-[#17302b]">
-                <span className="text-[#1b7a45] tabular-nums mr-1.5">{item.number})</span>
-                {item.prompt}
-              </p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="flex-1 min-w-[200px] text-sm font-extrabold text-[#17302b]">
+                  <span className="text-[#1b7a45] tabular-nums mr-1.5">{item.number})</span>
+                  {item.prompt}
+                </p>
+                <SpeakButton text={item.prompt} lang={lang} onToast={onToast} size="sm" showSpeed={false} />
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -221,6 +228,7 @@ type DomainProps = {
 export const DomainMapCard: React.FC<DomainProps> = ({card, onComplete, isDone, onToast}) => {
   const speech = useSpeechState();
   const tableId = useId();
+  const tableEnId = `${tableId}-en`;
   const rowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
   const notify = onToast ?? dispatchGlobalToast;
 
@@ -231,7 +239,8 @@ export const DomainMapCard: React.FC<DomainProps> = ({card, onComplete, isDone, 
   const resolvedLang: AppLang = isTeluguOnly ? 'te-IN' : 'en-IN';
   const rowItems = card.rows.map((r) => `${r.domain}. ${r.activity}`);
 
-  const isTablePlaying = speech.status !== 'idle' && speech.sourceId === tableId;
+  const isTablePlaying =
+    speech.status !== 'idle' && (speech.sourceId === tableId || speech.sourceId === tableEnId);
   let activeRowIdx = -1;
   if (isTablePlaying && speech.itemIndex >= 0 && speech.itemIndex < card.rows.length) {
     activeRowIdx = speech.itemIndex;
@@ -259,6 +268,7 @@ export const DomainMapCard: React.FC<DomainProps> = ({card, onComplete, isDone, 
             items={rowItems}
             lang={resolvedLang}
             sourceId={tableId}
+            secondarySourceId={tableEnId}
             labelTe="వినండి"
             labelEn="Listen"
             onToast={notify}
